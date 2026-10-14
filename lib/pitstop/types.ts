@@ -77,6 +77,12 @@ export type MaintenancePreferences = {
   thresholdKm: number
 }
 
+export type WishlistCategory = {
+  id: string
+  vehicleId: string
+  name: string
+}
+
 export type WishlistItem = {
   id: string
   vehicleId: string
@@ -85,6 +91,8 @@ export type WishlistItem = {
   priority: 'alta' | 'media' | 'baja'
   note?: string
   bought: boolean
+  categoryId?: string
+  link?: string
 }
 
 export type SharedUser = {

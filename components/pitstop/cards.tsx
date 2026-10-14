@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { Menu } from '@base-ui/react/menu'
 import { cn } from '@/lib/utils'
 import {
   formatCurrency,
@@ -16,6 +17,11 @@ import type {
   WishlistItem,
 } from '@/lib/pitstop/types'
 import {
+  Check,
+  ExternalLink,
+  MoreVertical,
+  Pencil,
+  Trash2,
   CalendarCheck2,
   CalendarClock,
   CalendarRange,
@@ -24,6 +30,7 @@ import {
   Gauge,
   type LucideIcon,
 } from 'lucide-react'
+import { WISHLIST_PRIORITIES } from '@/lib/pitstop/wishlist'
 import { ServiceIcon } from './service-icon'
 
 export function VehicleCard({
@@ -357,61 +364,49 @@ function RemainingMetric({
   )
 }
 
-export function WishlistRow({
-  item,
-  onToggle,
-  onRemove,
-}: {
+export function WishlistRow({ item, onToggle, onRemove, onEdit }: {
   item: WishlistItem
-  onToggle?: () => void
-  onRemove?: () => void
+  onToggle: () => void
+  onRemove: () => void
+  onEdit: () => void
 }) {
-  const priorityColor = {
-    alta: 'bg-red-50 text-red-600',
-    media: 'bg-[#fef3e2] text-[#b45309]',
-    baja: 'bg-neutral-100 text-neutral-500',
-  }[item.priority]
+  const priority = WISHLIST_PRIORITIES[item.priority]
+  const actionClass = 'grid size-11 shrink-0 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600'
+  const menuItemClass = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-neutral-100'
   return (
-    <div className="flex items-center gap-3 rounded-[16px] border border-neutral-200 bg-card p-3.5">
-      <button
-        onClick={onToggle}
-        aria-label={item.bought ? 'Marcar como pendiente' : 'Marcar como comprado'}
-        className={cn(
-          'grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors',
-          item.bought
-            ? 'border-success bg-success text-white'
-            : 'border-neutral-300 bg-card',
-        )}
+    <li className="flex items-center gap-1 rounded-[16px] border border-neutral-200 bg-card p-2 sm:gap-2 sm:px-3">
+      <button type="button" onClick={onToggle} aria-pressed={item.bought}
+        aria-label={`${item.bought ? 'Marcar como pendiente' : 'Marcar como completado'}: ${item.name}`}
+        className="grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
       >
-        {item.bought ? (
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="3">
-            <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        ) : null}
-      </button>
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            'truncate font-medium text-foreground',
-            item.bought && 'text-neutral-400 line-through',
-          )}
-        >
-          {item.name}
-        </p>
-        {item.note ? (
-          <p className="truncate text-xs text-neutral-500">{item.note}</p>
-        ) : null}
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        {typeof item.price === 'number' ? (
-          <span className="font-mono text-sm font-semibold tabular-nums text-neutral-700">
-            {formatCurrency(item.price)}
-          </span>
-        ) : null}
-        <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase', priorityColor)}>
-          {item.priority}
+        <span className={cn('grid size-5 place-items-center rounded-full border-2 transition-colors', item.bought ? 'border-success bg-success text-white' : 'border-neutral-300 bg-card')}>
+          {item.bought ? <Check className="size-3.5" strokeWidth={3} aria-hidden="true" /> : null}
         </span>
+      </button>
+      <div className="min-w-0 flex-1 py-1">
+        <p className={cn('break-words text-sm font-semibold leading-snug text-foreground', item.bought && 'text-neutral-500 line-through')}>{item.name}</p>
+        {item.note ? <p className="mt-0.5 line-clamp-1 break-words text-xs text-neutral-500" title={item.note}>{item.note}</p> : null}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium', item.bought ? 'text-neutral-500' : priority.badge.split(' ').find((value) => value.startsWith('text-')))}>
+            <span className={cn('size-1.5 rounded-full', priority.dot)} aria-hidden="true" />{priority.label}
+          </span>
+          {typeof item.price === 'number' ? <span className="break-all text-xs font-semibold tabular-nums text-neutral-700">{formatCurrency(item.price)}</span> : null}
+        </div>
       </div>
-    </div>
+      <div className="flex shrink-0 items-center">
+        {item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer" aria-label={`Abrir enlace de ${item.name} en otra pestaña`} title="Abrir enlace" className={actionClass}><ExternalLink className="size-4" aria-hidden="true" /></a> : null}
+        <Menu.Root>
+          <Menu.Trigger aria-label={`Opciones de ${item.name}`} title="Opciones del deseo" className={actionClass}><MoreVertical className="size-5" aria-hidden="true" /></Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner align="end" sideOffset={4} className="z-[80]">
+              <Menu.Popup className="min-w-40 rounded-[14px] border border-neutral-200 bg-card p-1 shadow-lg">
+                <Menu.Item onClick={onEdit} className={menuItemClass}><Pencil className="size-4" aria-hidden="true" />Editar</Menu.Item>
+                <Menu.Item onClick={onRemove} className={cn(menuItemClass, 'text-red-600 data-[highlighted]:bg-red-50')}><Trash2 className="size-4" aria-hidden="true" />Eliminar</Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      </div>
+    </li>
   )
 }

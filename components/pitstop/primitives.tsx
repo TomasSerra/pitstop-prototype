@@ -131,6 +131,7 @@ export function PillButton({
   onClick,
   variant = 'primary',
   type = 'button',
+  form,
   className,
   disabled,
 }: {
@@ -138,12 +139,14 @@ export function PillButton({
   onClick?: () => void
   variant?: 'primary' | 'secondary' | 'ghost' | 'destructive'
   type?: 'button' | 'submit'
+  form?: string
   className?: string
   disabled?: boolean
 }) {
   return (
     <button
       type={type}
+      form={form}
       onClick={onClick}
       disabled={disabled}
       className={cn(

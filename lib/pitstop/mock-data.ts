@@ -3,6 +3,7 @@ import type {
   Maintenance,
   MaintenanceSchedule,
   WishlistItem,
+  WishlistCategory,
   SharedUser,
 } from './types'
 
@@ -250,12 +251,27 @@ export const schedules: MaintenanceSchedule[] = [
   { id: 'r13', vehicleId: 'v4', type: 'Correa de distribución', intervalKm: 100000, intervalMonths: 60, baseMileage: 0, baseDate: '2022-01-15' },
 ]
 
+export const wishlistCategories: WishlistCategory[] = vehicles.flatMap((vehicle) => [
+  { id: `wc-${vehicle.id}-interior`, vehicleId: vehicle.id, name: 'Interior y confort' },
+  { id: `wc-${vehicle.id}-exterior`, vehicleId: vehicle.id, name: 'Exterior y ruedas' },
+  { id: `wc-${vehicle.id}-audio`, vehicleId: vehicle.id, name: 'Audio y tecnología' },
+])
+
 export const wishlist: WishlistItem[] = [
-  { id: 'w1', vehicleId: 'v1', name: 'Cubre asientos de cuero', price: 95000, priority: 'media', bought: false },
-  { id: 'w2', vehicleId: 'v1', name: 'Llantas deportivas 17"', price: 480000, priority: 'baja', note: 'Modelo negro mate', bought: false },
-  { id: 'w3', vehicleId: 'v1', name: 'Soporte para celular', price: 12000, priority: 'alta', bought: true },
-  { id: 'w4', vehicleId: 'v2', name: 'Lona marítima de caja', price: 150000, priority: 'alta', bought: false },
-  { id: 'w5', vehicleId: 'v3', name: 'Alfombras a medida', price: 38000, priority: 'media', bought: false },
+  { id: 'w1', vehicleId: 'v1', categoryId: 'wc-v1-interior', name: 'Cubre asientos de cuero', price: 95000, priority: 'media', bought: false },
+  { id: 'w2', vehicleId: 'v1', categoryId: 'wc-v1-exterior', name: 'Llantas deportivas 17"', price: 480000, priority: 'baja', note: 'Modelo negro mate', bought: false },
+  { id: 'w3', vehicleId: 'v1', categoryId: 'wc-v1-audio', name: 'Soporte para celular', price: 12000, priority: 'alta', bought: true },
+  { id: 'w4', vehicleId: 'v2', categoryId: 'wc-v2-exterior', name: 'Lona marítima de caja', price: 150000, priority: 'alta', bought: false },
+  { id: 'w5', vehicleId: 'v3', categoryId: 'wc-v3-interior', name: 'Alfombras a medida', price: 38000, priority: 'media', bought: false },
+  ...vehicles.flatMap((vehicle): WishlistItem[] => [
+    { id: `w-${vehicle.id}-1`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-interior`, name: 'Organizador de baúl', price: 24000, priority: 'alta', note: 'Plegable, con divisiones', bought: false },
+    { id: `w-${vehicle.id}-2`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-interior`, name: 'Aislación acústica de puertas', price: 85000, priority: 'baja', bought: false },
+    { id: `w-${vehicle.id}-3`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-exterior`, name: 'Kit de restauración de ópticas', price: 32000, priority: 'alta', bought: false },
+    { id: `w-${vehicle.id}-4`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-exterior`, name: 'Tratamiento cerámico', priority: 'media', note: 'Consultar presupuesto y duración', bought: false },
+    { id: `w-${vehicle.id}-5`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-audio`, name: 'Cámara de retroceso', price: 65000, priority: 'alta', note: 'Verificar compatibilidad con la pantalla', bought: false },
+    { id: `w-${vehicle.id}-6`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-audio`, name: 'Parlantes delanteros', price: 120000, priority: 'media', bought: false },
+    { id: `w-${vehicle.id}-7`, vehicleId: vehicle.id, categoryId: `wc-${vehicle.id}-audio`, name: 'Cargador USB-C para el auto', price: 18000, priority: 'baja', bought: true },
+  ]),
 ]
 
 export const sharedUsers: SharedUser[] = [

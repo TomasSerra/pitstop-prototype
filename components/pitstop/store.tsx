@@ -11,6 +11,7 @@ import {
 import * as mock from '@/lib/pitstop/mock-data'
 import { useAuth, type AuthUser } from './auth/auth-store'
 import { scheduleMetrics, todayISO, uid } from '@/lib/pitstop/helpers'
+import { categoryNameError, editWish, uncategorizeWishes } from '@/lib/pitstop/wishlist'
 import { DEFAULT_FREQUENCIES } from '@/lib/pitstop/services'
 import type {
   Maintenance,
@@ -19,6 +20,7 @@ import type {
   SharedUser,
   Vehicle,
   WishlistItem,
+  WishlistCategory,
 } from '@/lib/pitstop/types'
 
 export type Tab = 'inicio' | 'garage' | 'calendario' | 'perfil'
@@ -37,7 +39,11 @@ export type Sheet =
   | { type: 'day-maintenance-list'; date: string }
   | { type: 'maintenance-preferences' }
   | { type: 'update-km'; vehicleId: string }
-  | { type: 'add-wishlist'; vehicleId: string }
+  | { type: 'add-wishlist'; vehicleId: string; categoryId?: string }
+  | { type: 'edit-wishlist'; itemId: string }
+  | { type: 'wishlist-category'; vehicleId: string; categoryId?: string }
+  | { type: 'confirm-delete-wishlist'; itemId: string }
+  | { type: 'confirm-delete-wishlist-category'; categoryId: string }
   | { type: 'share'; vehicleId: string }
   | { type: 'vehicle-picker' }
   | null
@@ -57,6 +63,7 @@ type Store = {
   schedules: MaintenanceSchedule[]
   maintenancePreferences: MaintenancePreferences
   wishlist: WishlistItem[]
+  wishlistCategories: WishlistCategory[]
   sharedUsers: SharedUser[]
   user: AuthUser
   activeVehicleId: string | null
@@ -83,6 +90,9 @@ type Store = {
   updateSchedule: (id: string, patch: Partial<MaintenanceSchedule>) => void
   updateMaintenancePreferences: (preferences: MaintenancePreferences) => void
   addWishlist: (item: Omit<WishlistItem, 'id' | 'bought'>) => void
+  updateWishlist: (id: string, patch: Partial<Omit<WishlistItem, 'id' | 'vehicleId' | 'bought'>>) => void
+  saveWishlistCategory: (vehicleId: string, name: string, categoryId?: string) => string | undefined
+  removeWishlistCategory: (id: string) => void
   toggleWishlist: (id: string) => void
   removeWishlist: (id: string) => void
   addShared: (user: Omit<SharedUser, 'id'>) => void
@@ -125,6 +135,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [maintenancePreferences, setMaintenancePreferences] =
     useState<MaintenancePreferences>({ thresholdDays: 30, thresholdKm: 1500 })
   const [wishlist, setWishlist] = useState<WishlistItem[]>(mock.wishlist)
+  const [wishlistCategories, setWishlistCategories] = useState<WishlistCategory[]>(mock.wishlistCategories)
   const [sharedUsers, setSharedUsers] = useState<SharedUser[]>(mock.sharedUsers)
 
   const [view, setView] = useState<View>({ name: 'inicio' })
@@ -219,6 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       )
       setWishlist((current) => current.filter((item) => item.vehicleId !== id))
       setSharedUsers((current) => current.filter((user) => user.vehicleId !== id))
+      setWishlistCategories((current) => current.filter((category) => category.vehicleId !== id))
       setActiveVehicleId((current) =>
         current === id ? (remaining[0]?.id ?? null) : current,
       )
@@ -351,6 +363,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [toast],
   )
 
+  const updateWishlist = useCallback((id: string, patch: Partial<Omit<WishlistItem, 'id' | 'vehicleId' | 'bought'>>) => {
+    setWishlist((current) => editWish(current, id, patch))
+    toast('Deseo actualizado')
+  }, [toast])
+
+  const saveWishlistCategory = useCallback((vehicleId: string, name: string, categoryId?: string) => {
+    const error = categoryNameError(wishlistCategories, vehicleId, name, categoryId)
+    if (error) return error
+    setWishlistCategories((current) => categoryId
+      ? current.map((category) => category.id === categoryId && category.vehicleId === vehicleId ? { ...category, name: name.trim() } : category)
+      : [...current, { id: uid('wc'), vehicleId, name: name.trim() }])
+    toast(categoryId ? 'Categoría actualizada' : 'Categoría creada')
+  }, [wishlistCategories, toast])
+
+  const removeWishlistCategory = useCallback((id: string) => {
+    setWishlistCategories((current) => current.filter((category) => category.id !== id))
+    setWishlist((current) => uncategorizeWishes(current, id))
+    toast('Categoría eliminada. Sus deseos siguen en Sin categoría')
+  }, [toast])
+
   const toggleWishlist = useCallback((id: string) => {
     setWishlist((current) =>
       current.map((item) =>
@@ -381,6 +413,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     schedules,
     maintenancePreferences,
     wishlist,
+    wishlistCategories,
     sharedUsers,
     user: authUser ?? mock.currentUser,
     activeVehicleId,
@@ -407,6 +440,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateSchedule,
     updateMaintenancePreferences,
     addWishlist,
+    updateWishlist,
+    saveWishlistCategory,
+    removeWishlistCategory,
     toggleWishlist,
     removeWishlist,
     addShared,

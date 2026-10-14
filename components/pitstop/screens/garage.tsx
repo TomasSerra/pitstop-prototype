@@ -11,14 +11,17 @@ import {
 import { useStore, type GarageTab } from '../store'
 import { IconAction, PageHeading } from '../top-bar'
 import { EmptyState, Odometer, PillButton, StatusChip } from '../primitives'
-import { FrequencyItem, WishlistRow } from '../cards'
+import { FrequencyItem } from '../cards'
+import { WishlistPanel } from '../wishlist-panel'
 import { ServiceIcon } from '../service-icon'
 import { scheduleMetrics } from '@/lib/pitstop/helpers'
 import { cn } from '@/lib/utils'
 import type { Vehicle } from '@/lib/pitstop/types'
 import {
   CarFront,
-  Gift,
+  Heart,
+  Info,
+  ThumbsUp,
   MoreVertical,
   Pencil,
   Plus,
@@ -28,10 +31,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-const TABS: { key: GarageTab; label: string }[] = [
-  { key: 'info', label: 'Información' },
-  { key: 'recomendados', label: 'Recomendados' },
-  { key: 'deseos', label: 'Deseos' },
+const TABS: { key: GarageTab; label: string; icon: LucideIcon }[] = [
+  { key: 'info', label: 'Información', icon: Info },
+  { key: 'recomendados', label: 'Recomendados', icon: ThumbsUp },
+  { key: 'deseos', label: 'Deseos', icon: Heart },
 ]
 
 export function GarageScreen() {
@@ -41,10 +44,7 @@ export function GarageScreen() {
     maintenancePreferences,
     garageTab,
     setGarageTab,
-    wishlist,
     openSheet,
-    toggleWishlist,
-    removeWishlist,
   } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -94,8 +94,6 @@ export function GarageScreen() {
       </div>
     )
   }
-
-  const wishes = wishlist.filter((item) => item.vehicleId === activeVehicle.id)
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-5 lg:max-w-[1200px] lg:px-8 lg:pt-8">
@@ -151,39 +149,39 @@ export function GarageScreen() {
         }
       />
 
-      <div className="lg:grid lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)] lg:items-start lg:gap-6 xl:gap-8">
-        <section className="mt-4 overflow-hidden rounded-[24px] border border-neutral-200 bg-card shadow-md lg:sticky lg:top-8 lg:self-start">
-          <div className="relative aspect-[16/9] bg-neutral-100 lg:aspect-[4/3]">
+      <div className="lg:grid lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start lg:gap-6 xl:gap-8">
+        <section className="mt-4 min-w-0 rounded-[24px] border border-neutral-200 bg-card p-4 sm:p-5 lg:sticky lg:top-8 lg:self-start">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[18px] bg-neutral-100">
             <Image
               src={activeVehicle.photo || '/placeholder.svg'}
               alt={`${activeVehicle.brand} ${activeVehicle.model}`}
               fill
-              sizes="(max-width: 672px) calc(100vw - 32px), (max-width: 1279px) 320px, 420px"
+              sizes="(max-width: 1023px) 400px, 440px"
               className="object-cover"
               priority
             />
-            <div className="absolute left-4 top-4">
-              <StatusChip status={overallStatus} />
-            </div>
           </div>
-          <div className="flex items-end justify-between gap-4 p-5 lg:flex-col lg:items-start">
+          <div className="space-y-5 pt-5">
             <div className="min-w-0">
-              <h2 className="truncate font-display text-2xl font-bold text-foreground">
-                {activeVehicle.brand} {activeVehicle.model}
-              </h2>
-              <p className="text-sm text-neutral-500">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h2 className="min-w-0 break-words font-display text-xl font-bold text-foreground sm:text-2xl">
+                  {activeVehicle.brand} {activeVehicle.model}
+                </h2>
+                <StatusChip status={overallStatus} className="shrink-0" />
+              </div>
+              <p className="mt-2 break-words text-sm text-neutral-500">
                 {activeVehicle.year} · {activeVehicle.fuel}
                 {activeVehicle.nickname ? ` · “${activeVehicle.nickname}”` : ''}
               </p>
             </div>
-            <div className="shrink-0 text-right lg:w-full lg:border-t lg:border-neutral-200 lg:pt-4 lg:text-left">
+            <div className="min-w-0 text-left">
               <Odometer value={activeVehicle.mileage} />
               <button
                 type="button"
                 onClick={() =>
                   openSheet({ type: 'update-km', vehicleId: activeVehicle.id })
                 }
-                className="mt-1 text-xs font-semibold text-red-600 hover:underline"
+                className="mt-1 inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-red-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
               >
                 Actualizar km
               </button>
@@ -192,19 +190,20 @@ export function GarageScreen() {
         </section>
 
         <div className="min-w-0 lg:mt-4">
-          <div className="no-scrollbar sticky top-16 z-20 -mx-4 mt-5 flex gap-1 overflow-x-auto border-b border-neutral-200 bg-neutral-50/92 px-4 backdrop-blur-xl lg:top-0 lg:mx-0 lg:mt-0 lg:px-0">
+          <div className="no-scrollbar sticky top-16 z-20 -mx-4 mt-5 flex gap-0 overflow-x-auto border-b border-neutral-200 bg-neutral-50/92 px-4 backdrop-blur-xl lg:top-0 lg:mx-0 lg:mt-0 lg:px-0">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
                 onClick={() => setGarageTab(tab.key)}
                 className={cn(
-                  'relative shrink-0 px-3 py-3 text-sm font-semibold transition-colors',
+                  'relative inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 px-2 py-3 text-xs font-semibold transition-colors min-[380px]:px-3 min-[380px]:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600',
                   garageTab === tab.key
                     ? 'text-foreground'
                     : 'text-neutral-400 hover:text-neutral-700',
                 )}
               >
+                <tab.icon className="size-4 shrink-0" aria-hidden="true" />
                 {tab.label}
                 {garageTab === tab.key ? (
                   <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-red-600" />
@@ -257,39 +256,7 @@ export function GarageScreen() {
               </div>
             ) : null}
 
-            {garageTab === 'deseos' ? (
-              <div className="space-y-3">
-                <div className="flex justify-end">
-                  <PillButton
-                    variant="secondary"
-                    className="h-10"
-                    onClick={() =>
-                      openSheet({ type: 'add-wishlist', vehicleId: activeVehicle.id })
-                    }
-                  >
-                    <Plus className="size-4" /> Agregar deseo
-                  </PillButton>
-                </div>
-                {wishes.length === 0 ? (
-                  <EmptyState
-                    icon={Gift}
-                    title="Lista de deseos vacía"
-                    subtitle="Anotá las mejoras, accesorios o repuestos que querés para este vehículo."
-                  />
-                ) : (
-                  <div className="space-y-2.5 min-[1360px]:grid min-[1360px]:grid-cols-2 min-[1360px]:gap-3 min-[1360px]:space-y-0">
-                    {wishes.map((wish) => (
-                      <WishlistRow
-                        key={wish.id}
-                        item={wish}
-                        onToggle={() => toggleWishlist(wish.id)}
-                        onRemove={() => removeWishlist(wish.id)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : null}
+            {garageTab === 'deseos' ? <WishlistPanel key={activeVehicle.id} vehicleId={activeVehicle.id} /> : null}
           </div>
         </div>
       </div>
